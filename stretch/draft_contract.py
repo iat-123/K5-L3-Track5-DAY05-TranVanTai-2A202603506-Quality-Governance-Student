@@ -1,4 +1,5 @@
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -21,7 +22,37 @@ def run(out):
 
     Khi bị kẹt, xem docs/PSEUDOCODE.md và B-M1 s97.
     """
-    raise NotImplementedError("TODO S5: run")
+    out = Path(out)
+    # Chỉ gửi trường nghiệp vụ không định danh; bỏ customer_id và delivery_note (có thể chứa PII).
+    fields = ("order_id", "status", "amount_vnd", "currency", "event_at")
+    sample = [{key: row["after"].get(key) for key in fields}
+              for row in read_jsonl(DATA / "integration/order_events.jsonl")[:50]
+              if isinstance(row, dict) and isinstance(row.get("after"), dict)]
+    messages = [
+        {"role": "system", "content": (
+            "Bạn soạn hợp đồng dữ liệu theo Open Data Contract Standard 3.2.0. Chỉ trả về YAML gồm "
+            "apiVersion, kind: DataContract, id, version và schema[0].properties; mỗi property có name, "
+            "logicalType, required, primaryKey/primaryKeyPosition nếu là khóa, enum dạng [{value: ...}] "
+            "và classification (public, internal, restricted).")},
+        {"role": "user", "content": "Soạn hợp đồng cho bảng orders từ mẫu sau:\n" + canonical(sample)},
+    ]
+    reply = draft(messages, out)
+    text = reply.strip()
+    # Model thật hay bọc YAML trong code fence ```yaml ... ```.
+    fence = re.match(r"\A```[A-Za-z]*\s*\n(.*?)\n```\s*\Z", text, re.DOTALL)
+    if fence:
+        text = fence.group(1)
+    write_text(out / "stretch/draft.odcs.yaml", text.rstrip("\n") + "\n")
+    try:
+        document = yaml.safe_load(text)
+        issues = review(document, load_contract(CONTRACTS / "orders.odcs.yaml"),
+                        load_contract(CONTRACTS / "customers.odcs.yaml"))
+    except (yaml.YAMLError, KeyError, IndexError, TypeError, AttributeError):
+        # Bản nháp hỏng là một phát hiện, không phải lý do để chương trình dừng.
+        issues = ["INVALID_DRAFT"]
+    write_json(out / "stretch/draft_review.json", {"issues": issues, "sample_size": len(sample),
+                                                   "fields": list(fields)})
+    return issues
 
 
 if __name__ == "__main__":
