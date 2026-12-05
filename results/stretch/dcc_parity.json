@@ -1,0 +1,74 @@
+{
+  "cases": [
+    {
+      "case": "minor_rename",
+      "candidate": "minor_rename.odcs.yaml",
+      "core": "BLOCK",
+      "core_reason": "BREAKING_REQUIRES_MAJOR",
+      "breaking_exit": 1,
+      "ci_exit": 0,
+      "junit": "dcc_minor_rename.xml",
+      "breaking_output": [
+        "│ INFO     │ Removed │           │ schema.orders.properties.status.required                   │ True      │           │ Removed requiredness at        │",
+        "│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │",
+        "│ INFO     │ Updated │ untested  │ version                                                    │ 1.4.0     │ 1.5.0     │ Changed contract at version    │",
+        "│          │         │           │                                                            │           │           │ from '1.4.0' to '1.5.0'        │",
+        "╰──────────┴─────────┴───────────┴────────────────────────────────────────────────────────────┴───────────┴───────────┴────────────────────────────────╯"
+      ],
+      "ci_output": [
+        "│ passed │ Check that field order_status only         │ order_status │         │",
+        "│        │ contains enum values ['pending', 'paid',   │              │         │",
+        "│        │ 'cancelled', 'refunded']                   │              │         │",
+        "╰────────┴────────────────────────────────────────────┴──────────────┴─────────╯",
+        "🟢 Data contract is valid. Ran 17 checks. Took 2.711814 seconds."
+      ]
+    },
+    {
+      "case": "major_unapproved",
+      "candidate": "major.odcs.yaml",
+      "core": "BLOCK",
+      "core_reason": "MISSING_CONSUMER_APPROVAL",
+      "breaking_exit": 1,
+      "ci_exit": 0,
+      "junit": "dcc_major_unapproved.xml",
+      "breaking_output": [
+        "│ INFO     │ Removed │           │ schema.orders.properties.status.required                   │ True      │           │ Removed requiredness at        │",
+        "│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │",
+        "│ INFO     │ Updated │ untested  │ version                                                    │ 1.4.0     │ 2.0.0     │ Changed contract at version    │",
+        "│          │         │           │                                                            │           │           │ from '1.4.0' to '2.0.0'        │",
+        "╰──────────┴─────────┴───────────┴────────────────────────────────────────────────────────────┴───────────┴───────────┴────────────────────────────────╯"
+      ],
+      "ci_output": [
+        "│ passed │ Check that field order_status only         │ order_status │         │",
+        "│        │ contains enum values ['pending', 'paid',   │              │         │",
+        "│        │ 'cancelled', 'refunded']                   │              │         │",
+        "╰────────┴────────────────────────────────────────────┴──────────────┴─────────╯",
+        "🟢 Data contract is valid. Ran 17 checks. Took 2.849409 seconds."
+      ]
+    },
+    {
+      "case": "major_approved",
+      "candidate": "major.odcs.yaml",
+      "core": "PASS",
+      "core_reason": "MIGRATION_VERIFIED",
+      "breaking_exit": 1,
+      "ci_exit": 0,
+      "junit": "dcc_major_approved.xml",
+      "breaking_output": [
+        "│ INFO     │ Removed │           │ schema.orders.properties.status.required                   │ True      │           │ Removed requiredness at        │",
+        "│          │         │           │                                                            │           │           │ schema.orders.properties.stat… │",
+        "│ INFO     │ Updated │ untested  │ version                                                    │ 1.4.0     │ 2.0.0     │ Changed contract at version    │",
+        "│          │         │           │                                                            │           │           │ from '1.4.0' to '2.0.0'        │",
+        "╰──────────┴─────────┴───────────┴────────────────────────────────────────────────────────────┴───────────┴───────────┴────────────────────────────────╯"
+      ],
+      "ci_output": [
+        "│ passed │ Check that field order_status only         │ order_status │         │",
+        "│        │ contains enum values ['pending', 'paid',   │              │         │",
+        "│        │ 'cancelled', 'refunded']                   │              │         │",
+        "╰────────┴────────────────────────────────────────────┴──────────────┴─────────╯",
+        "🟢 Data contract is valid. Ran 17 checks. Took 2.630547 seconds."
+      ]
+    }
+  ],
+  "explanation": "datacontract-cli chỉ so cấu trúc hai hợp đồng (breaking) và kiểm dữ liệu với schema của candidate (ci). Cả ba ca đều đổi status thành order_status nên breaking báo phá tương thích ở mọi ca, còn ci đạt vì dữ liệu fixture khớp schema mới. DCC không biết version đã tăng major hay chưa, cũng không đọc registry phê duyệt gắn SHA-256 của candidate và migration alias. Vì vậy cổng core cho BLOCK, BLOCK, PASS: minor_rename thiếu bump major, major_unapproved thiếu phê duyệt consumer, chỉ major_approved đủ phê duyệt và fixture migration nên mới PASS."
+}
